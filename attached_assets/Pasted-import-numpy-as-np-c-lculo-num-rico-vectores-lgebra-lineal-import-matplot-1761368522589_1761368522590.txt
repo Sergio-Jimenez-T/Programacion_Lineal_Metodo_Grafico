@@ -1,0 +1,276 @@
+import numpy as np                     # cálculo numérico (vectores, álgebra lineal)
+import matplotlib.pyplot as plt        # graficado
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg  # incrustar figura en Tk
+import tkinter as tk                   # GUI básica
+from tkinter import ttk, messagebox    # widgets avanzados y diálogos
+import re                              # expresiones regulares para parseo de texto
+
+# -------------------------
+# Parseo flexible de la función objetivo
+# Recibe una cadena (ej: "3x + 2y" o "x + 2y") y devuelve los coeficientes (c1, c2)
+# Lanza ValueError si no puede interpretar la entrada
+# -------------------------
+def parsear_funcion_objetivo(fo_str):
+    fo_str = fo_str.replace(' ', '').replace('*', '')
+    matches = re.findall(r'([+-]?\d*\.?\d*)\s*(x\d*|y\d*)', fo_str, re.IGNORECASE)
+    if not matches:
+        raise ValueError("No se pudo interpretar la función objetivo.")
+    coef = {'x': 0.0, 'y': 0.0}
+    for c, v in matches:
+        # Normalizar coeficientes: '' => 1, '+' => +1, '-' => -1
+        if c in ('', '+', '-'):
+            c = (c + '1') if c else '1'
+        c = float(c)
+        # Sumar al coeficiente correspondiente (soporta x, x1, y, y2, ...)
+        if v.lower().startswith('x'):
+            coef['x'] += c
+        elif v.lower().startswith('y'):
+            coef['y'] += c
+    return coef['x'], coef['y']
+
+# -------------------------
+# Parseo flexible de una restricción
+# Recibe cadena como "2x + 3y <= 18" y devuelve (a1, a2, signo, b)
+# Soporta <=, >=, ≤, ≥, =
+# -------------------------
+def parsear_restriccion(restr):
+    restr = restr.replace(' ', '').replace('*', '')
+    m = re.match(r'(.+?)(<=|>=|≤|≥|=)(.+)', restr)
+    if not m:
+        raise ValueError("Restricción con formato incorrecto o sin signo: " + restr)
+    lhs, signo, rhs = m.groups()
+    # Extraer coeficientes del lado izquierdo
+    matches = re.findall(r'([+-]?\d*\.?\d*)\s*(x\d*|y\d*)', lhs, re.IGNORECASE)
+    a1 = a2 = 0.0
+    for c, v in matches:
+        if c in ('', '+', '-'):
+            c = (c + '1') if c else '1'
+        c = float(c)
+        if v.lower().startswith('x'):
+            a1 += c
+        elif v.lower().startswith('y'):
+            a2 += c
+    # Convertir RHS a número
+    try:
+        b = float(rhs)
+    except ValueError:
+        raise ValueError("Lado derecho de la restricción no es numérico: " + rhs)
+    # Normalizar signo a símbolos Unicode usados internamente
+    if signo in ['<=', '≤']:
+        signo = '≤'
+    elif signo in ['>=', '≥']:
+        signo = '≥'
+    elif signo == '=':
+        signo = '='
+    else:
+        raise ValueError("Signo de restricción no reconocido: " + signo)
+    return a1, a2, signo, b
+
+# -------------------------
+# Función principal: resuelve por el método gráfico y genera la figura
+# - tipo: 'max' o 'min'
+# - funcion_objetivo: cadena con Z (ej "3x + 2y")
+# - restricciones: cadenas separadas por ';' (ej "2x+1y<=18; 2x+3y<=42")
+# Resultado: crea ventana con gráfica y reporte (llama mostrar_reporte_unico)
+# -------------------------
+def resolver_programacion_lineal(tipo, funcion_objetivo, restricciones):
+    x = np.linspace(0, 50, 400)               # rango para dibujar rectas
+    fig, ax = plt.subplots(figsize=(8, 6))   # figura y eje para la gráfica
+
+    # Parsear función objetivo (manejo de errores mostrado al usuario)
+    try:
+        c1, c2 = parsear_funcion_objetivo(funcion_objetivo)
+    except Exception as e:
+        messagebox.showwarning("Error", f"Función objetivo inválida: {e}")
+        return
+
+    # Parsear restricciones separadas por ';'
+    lineas = []
+    for r in restricciones.split(';'):
+        if r.strip():
+            try:
+                a1, a2, signo, b = parsear_restriccion(r.strip())
+                lineas.append((a1, a2, signo, b))
+            except Exception as e:
+                messagebox.showwarning("Error", f"Restricción inválida: {e}")
+                return  # abortar si alguna restricción es inválida
+
+    # Graficar cada recta (a1 x + a2 y = b) en el eje
+    for (a1, a2, signo, b) in lineas:
+        if a2 != 0:
+            y = (b - a1 * x) / a2
+        else:
+            # recta vertical aproximada al tratar a2=0
+            y = np.full_like(x, b / a1 if a1 != 0 else np.nan)
+        ax.plot(x, y, label=f'{a1}x + {a2}y {signo} {b}')
+
+    # Calcular intersecciones entre pares de rectas (posibles vértices)
+    puntos = []
+    for i in range(len(lineas)):
+        for j in range(i + 1, len(lineas)):
+            a1, a2, _, b1 = lineas[i]
+            a3, a4, _, b2 = lineas[j]
+            A = np.array([[a1, a2], [a3, a4]])
+            B = np.array([b1, b2])
+            if np.linalg.det(A) != 0:
+                x_sol, y_sol = np.linalg.solve(A, B)
+                # solo considerar intersecciones en primer cuadrante (x,y >= 0)
+                if x_sol >= -1e-6 and y_sol >= -1e-6:
+                    puntos.append((x_sol, y_sol))
+
+    # Añadir intersecciones con ejes (x=0 y=0)
+    puntos.append((0, 0))
+    for (a1, a2, _, b) in lineas:
+        if a1 != 0:
+            puntos.append((b / a1, 0))   # intersección con eje x
+        if a2 != 0:
+            puntos.append((0, b / a2))   # intersección con eje y
+
+    # Filtrar puntos que cumplen todas las restricciones (región factible)
+    factibles = []
+    for (xv, yv) in puntos:
+        cumple = True
+        for (a1, a2, signo, b) in lineas:
+            val = a1 * xv + a2 * yv
+            if signo == '≤' and val > b + 1e-6:
+                cumple = False; break
+            if signo == '≥' and val < b - 1e-6:
+                cumple = False; break
+            if signo == '=' and abs(val - b) > 1e-6:
+                cumple = False; break
+        # además exigir x,y >= 0 (no-negatividad)
+        if cumple and xv >= -1e-6 and yv >= -1e-6:
+            factibles.append((xv, yv))
+
+    # Si no hay punto factible, avisar y salir
+    if not factibles:
+        messagebox.showinfo("Sin solución", "No hay región factible.")
+        return
+
+    # Evaluar la función objetivo en los vértices factibles
+    z_vals = [c1 * xv + c2 * yv for xv, yv in factibles]
+
+    # Determinar índice del óptimo según tipo (máximo/minimo)
+    if tipo.lower() in ('max', 'maximizar', 'maximice', 'maximización'):
+        opt_idx = int(np.argmax(z_vals))
+    else:
+        opt_idx = int(np.argmin(z_vals))
+
+    x_opt, y_opt = factibles[opt_idx]
+    z_opt = z_vals[opt_idx]
+
+    # Dibujar región factible y marcar óptimo (intenta ConvexHull si está disponible)
+    if factibles:
+        try:
+            from scipy.spatial import ConvexHull
+            hull = ConvexHull(factibles)
+            hull_points = [factibles[i] for i in hull.vertices]
+            fx, fy = zip(*hull_points)
+            ax.fill(fx, fy, alpha=0.3, color='lightgreen', label='Región factible')
+        except Exception:
+            # si ConvexHull no está disponible, dibujar sólo los vértices
+            fx, fy = zip(*factibles)
+            ax.plot(fx, fy, 'o', color='lightgreen')
+
+        ax.plot(x_opt, y_opt, 'ro', label=f'Óptimo ({x_opt:.2f}, {y_opt:.2f})')
+        ax.text(x_opt + 0.3, y_opt + 0.3, f'Z = {z_opt:.2f}', color='red')
+
+    # Ajustes finales de la gráfica
+    ax.set_xlim(0, max(x) * 0.8)
+    ax.set_ylim(0, max(x) * 0.8)
+    ax.set_xlabel('x')
+    ax.set_ylabel('y')
+    ax.legend()
+    ax.set_title(f'Método gráfico - {"Maximización" if tipo.lower().startswith("max") else "Minimización"}')
+    plt.grid(True)
+    plt.tight_layout()
+
+    # Mostrar todo en una sola ventana: figura embebida + reporte
+    mostrar_reporte_unico(fig, factibles, x_opt, y_opt, z_opt, c1, c2, lineas)
+
+# -------------------------
+# mostrar_reporte_unico: abre ventana que contiene:
+# - a la izquierda: la figura Matplotlib incrustada
+# - a la derecha: un texto con el reporte y botón para guardar .txt
+# -------------------------
+def mostrar_reporte_unico(fig, factibles, x_opt, y_opt, z_opt, c1, c2, lineas):
+    top = tk.Toplevel()
+    top.title("Reporte - Resultados")
+    top.geometry("1000x600")
+
+    # Panel izquierdo: figura embebida
+    fig_frame = tk.Frame(top)
+    fig_frame.pack(side="left", fill="both", expand=True)
+    canvas = FigureCanvasTkAgg(fig, master=fig_frame)
+    canvas.draw()
+    canvas.get_tk_widget().pack(fill="both", expand=True)
+
+    # Panel derecho: texto con reporte
+    right = tk.Frame(top, width=320)
+    right.pack(side="right", fill="y")
+    txt = tk.Text(right, width=40)
+    txt.pack(fill="both", expand=True, padx=6, pady=6)
+
+    # Construir reporte en memoria (lista de líneas)
+    reporte = []
+    reporte.append("FUNCIÓN OBJETIVO:\n")
+    reporte.append(f"  Z = {c1}·x + {c2}·y\n\n")
+    reporte.append("RESTRICCIONES:\n")
+    for a1, a2, signo, b in lineas:
+        reporte.append(f"  {a1}x + {a2}y {signo} {b}\n")
+    reporte.append("\nPUNTOS CANDIDATOS (vértices):\n")
+    for xv, yv in factibles:
+        reporte.append(f"  ({xv:.4f}, {yv:.4f})  -> Z = {c1*xv + c2*yv:.4f}\n")
+    reporte.append(f"\nÓPTIMO:\n  x = {x_opt:.4f}\n  y = {y_opt:.4f}\n  Z = {z_opt:.4f}\n")
+
+    txt.insert("1.0", "".join(reporte))
+    txt.config(state="disabled")
+
+    # Guardar reporte a archivo .txt
+    def guardar_reporte():
+        from tkinter import filedialog
+        path = filedialog.asksaveasfilename(defaultextension=".txt", filetypes=[("Texto","*.txt")])
+        if path:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("".join(reporte))
+            messagebox.showinfo("Guardado", f"Reporte guardado en:\n{path}")
+
+    btn_guardar = tk.Button(right, text="Guardar reporte (.txt)", command=guardar_reporte)
+    btn_guardar.pack(pady=6, padx=6, anchor="s")
+
+# -------------------------
+# Interfaz gráfica principal (Tkinter)
+# - Entrada de tipo (max/min)
+# - Entrada de función objetivo (texto)
+# - Entrada de restricciones (texto multilínea, separar por ';')
+# - Botón "Resolver" que llama resolver_programacion_lineal
+# -------------------------
+def lanzar_interfaz():
+    ventana = tk.Tk()
+    ventana.title("Método gráfico - Programación Lineal")
+
+    tk.Label(ventana, text="Tipo de problema:").grid(row=0, column=0, sticky="w")
+    tipo_var = tk.StringVar(value="max")
+    ttk.Combobox(ventana, textvariable=tipo_var, values=["max", "min"], state="readonly").grid(row=0, column=1)
+
+    tk.Label(ventana, text="Función objetivo (ej: 3x + 2y o 3x1 + 2x2):").grid(row=1, column=0, sticky="w")
+    fo_var = tk.StringVar(value="3x + 5y")
+    tk.Entry(ventana, textvariable=fo_var, width=30).grid(row=1, column=1)
+
+    tk.Label(ventana, text="Restricciones (separar por ';', ej: 2x + 1y <= 18; 2x + 3y <= 42):").grid(row=2, column=0, sticky="nw")
+    restricciones_text = tk.Text(ventana, width=40, height=6)
+    restricciones_text.insert("1.0", "2x + 1y <= 18; 2x + 3y <= 42; 3x + 1y <= 24")
+    restricciones_text.grid(row=2, column=1)
+
+    def on_resolver():
+        tipo = tipo_var.get()
+        fo = fo_var.get()
+        restricciones = restricciones_text.get("1.0", tk.END).strip()
+        resolver_programacion_lineal(tipo, fo, restricciones)
+
+    tk.Button(ventana, text="Resolver", command=on_resolver).grid(row=3, column=0, columnspan=2, pady=10)
+    ventana.mainloop()
+
+# Ejecutar interfaz si se ejecuta el script directamente
+if __name__ == "__main__":
+    lanzar_interfaz()
