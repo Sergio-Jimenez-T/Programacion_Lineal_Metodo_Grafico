@@ -7,6 +7,13 @@ import re
 import io
 import base64
 from scipy.spatial import ConvexHull
+from reportlab.lib.pagesizes import letter, A4
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = 'programacion_lineal_secret_key'
@@ -228,42 +235,131 @@ def resolver():
 def descargar_reporte():
     data = request.get_json()
     
-    reporte = []
-    reporte.append("=" * 60)
-    reporte.append("REPORTE - PROGRAMACIÓN LINEAL (MÉTODO GRÁFICO)")
-    reporte.append("=" * 60)
-    reporte.append("")
-    reporte.append(f"TIPO: {data.get('tipo', '').upper()}")
-    reporte.append("")
-    reporte.append("FUNCIÓN OBJETIVO:")
-    reporte.append(f"  {data.get('funcion_objetivo', '')}")
-    reporte.append("")
-    reporte.append("RESTRICCIONES:")
-    for r in data.get('restricciones', []):
-        reporte.append(f"  {r}")
-    reporte.append("")
-    reporte.append("PUNTOS CANDIDATOS (vértices):")
-    for p in data.get('puntos_candidatos', []):
-        reporte.append(f"  ({p['x']:.4f}, {p['y']:.4f})  -> Z = {p['z']:.4f}")
-    reporte.append("")
-    reporte.append("SOLUCIÓN ÓPTIMA:")
-    reporte.append(f"  x = {data.get('x_optimo', 0):.4f}")
-    reporte.append(f"  y = {data.get('y_optimo', 0):.4f}")
-    reporte.append(f"  Z = {data.get('z_optimo', 0):.4f}")
-    reporte.append("")
-    reporte.append("=" * 60)
-    
-    texto_reporte = "\n".join(reporte)
-    
     buffer = io.BytesIO()
-    buffer.write(texto_reporte.encode('utf-8'))
+    doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=72, leftMargin=72,
+                           topMargin=72, bottomMargin=18)
+    
+    story = []
+    styles = getSampleStyleSheet()
+    
+    title_style = ParagraphStyle(
+        'CustomTitle',
+        parent=styles['Heading1'],
+        fontSize=24,
+        textColor=colors.HexColor('#667eea'),
+        spaceAfter=30,
+        alignment=TA_CENTER,
+        fontName='Helvetica-Bold'
+    )
+    
+    heading_style = ParagraphStyle(
+        'CustomHeading',
+        parent=styles['Heading2'],
+        fontSize=14,
+        textColor=colors.HexColor('#764ba2'),
+        spaceAfter=12,
+        spaceBefore=12,
+        fontName='Helvetica-Bold'
+    )
+    
+    title = Paragraph("REPORTE DE PROGRAMACIÓN LINEAL", title_style)
+    story.append(title)
+    
+    subtitle = Paragraph(f"Método Gráfico - {data.get('tipo', 'max').upper()}", styles['Heading3'])
+    story.append(subtitle)
+    
+    fecha = Paragraph(f"Fecha: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}", styles['Normal'])
+    story.append(fecha)
+    story.append(Spacer(1, 0.3*inch))
+    
+    story.append(Paragraph("FUNCIÓN OBJETIVO", heading_style))
+    fo_text = Paragraph(f"<b>{data.get('funcion_objetivo', '')}</b>", styles['Normal'])
+    story.append(fo_text)
+    story.append(Spacer(1, 0.2*inch))
+    
+    story.append(Paragraph("RESTRICCIONES", heading_style))
+    for r in data.get('restricciones', []):
+        rest = Paragraph(f"• {r}", styles['Normal'])
+        story.append(rest)
+    story.append(Spacer(1, 0.2*inch))
+    
+    story.append(Paragraph("SOLUCIÓN ÓPTIMA", heading_style))
+    solucion_data = [
+        ['Variable', 'Valor'],
+        ['x', f"{data.get('x_optimo', 0):.4f}"],
+        ['y', f"{data.get('y_optimo', 0):.4f}"],
+        ['Z (óptimo)', f"{data.get('z_optimo', 0):.4f}"]
+    ]
+    
+    solucion_table = Table(solucion_data, colWidths=[2*inch, 2*inch])
+    solucion_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#667eea')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 12),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, -1), (-1, -1), 12),
+        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#d4edda')),
+    ]))
+    story.append(solucion_table)
+    story.append(Spacer(1, 0.3*inch))
+    
+    story.append(Paragraph("PUNTOS CANDIDATOS EVALUADOS", heading_style))
+    puntos_data = [['Punto (x, y)', 'Valor de Z', 'Estado']]
+    
+    for p in data.get('puntos_candidatos', []):
+        es_optimo = (abs(p['x'] - data.get('x_optimo', 0)) < 0.0001 and 
+                    abs(p['y'] - data.get('y_optimo', 0)) < 0.0001)
+        estado = '✓ ÓPTIMO' if es_optimo else ''
+        puntos_data.append([
+            f"({p['x']:.4f}, {p['y']:.4f})",
+            f"{p['z']:.4f}",
+            estado
+        ])
+    
+    puntos_table = Table(puntos_data, colWidths=[2*inch, 1.5*inch, 1.5*inch])
+    puntos_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#667eea')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ('FONTSIZE', (0, 1), (-1, -1), 9),
+    ]))
+    
+    for i, row in enumerate(puntos_data[1:], 1):
+        if row[2] == '✓ ÓPTIMO':
+            puntos_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, i), (-1, i), colors.HexColor('#d4edda')),
+                ('TEXTCOLOR', (2, i), (2, i), colors.green),
+                ('FONTNAME', (0, i), (-1, i), 'Helvetica-Bold'),
+            ]))
+    
+    story.append(puntos_table)
+    story.append(Spacer(1, 0.3*inch))
+    
+    if data.get('imagen'):
+        story.append(Paragraph("GRÁFICA DEL MÉTODO", heading_style))
+        img_data = base64.b64decode(data.get('imagen'))
+        img_buffer = io.BytesIO(img_data)
+        img = Image(img_buffer, width=5*inch, height=4*inch)
+        story.append(img)
+    
+    doc.build(story)
     buffer.seek(0)
     
     return send_file(
         buffer,
         as_attachment=True,
-        download_name='reporte_programacion_lineal.txt',
-        mimetype='text/plain'
+        download_name='reporte_programacion_lineal.pdf',
+        mimetype='application/pdf'
     )
 
 if __name__ == '__main__':

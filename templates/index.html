@@ -134,7 +134,7 @@
 
                     <div class="d-grid">
                         <button id="btn-descargar" class="btn btn-success btn-lg">
-                            📥 Descargar Reporte Completo (.txt)
+                            📥 Descargar Reporte Completo (PDF)
                         </button>
                     </div>
                 </div>
@@ -298,7 +298,7 @@ document.getElementById('btn-descargar').addEventListener('click', async functio
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'reporte_programacion_lineal.txt';
+        a.download = 'reporte_programacion_lineal.pdf';
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
