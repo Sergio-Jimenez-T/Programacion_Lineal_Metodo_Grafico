@@ -71,9 +71,6 @@ def resolver_programacion_lineal(tipo, funcion_objetivo, restricciones):
     Resuelve el problema de programación lineal usando el método gráfico
     Devuelve un diccionario con los resultados y la gráfica en base64
     """
-    x = np.linspace(0, 50, 400)
-    fig, ax = plt.subplots(figsize=(10, 8))
-
     try:
         c1, c2 = parsear_funcion_objetivo(funcion_objetivo)
     except Exception as e:
@@ -87,13 +84,6 @@ def resolver_programacion_lineal(tipo, funcion_objetivo, restricciones):
                 lineas.append((a1, a2, signo, b))
             except Exception as e:
                 return {'error': f"Restricción inválida: {e}"}
-
-    for (a1, a2, signo, b) in lineas:
-        if a2 != 0:
-            y = (b - a1 * x) / a2
-        else:
-            y = np.full_like(x, b / a1 if a1 != 0 else np.nan)
-        ax.plot(x, y, label=f'{a1}x + {a2}y {signo} {b}', linewidth=2)
 
     puntos = []
     for i in range(len(lineas)):
@@ -132,7 +122,6 @@ def resolver_programacion_lineal(tipo, funcion_objetivo, restricciones):
             factibles.append((xv, yv))
 
     if not factibles:
-        plt.close(fig)
         return {'error': "No hay región factible."}
 
     z_vals = [c1 * xv + c2 * yv for xv, yv in factibles]
@@ -145,6 +134,22 @@ def resolver_programacion_lineal(tipo, funcion_objetivo, restricciones):
     x_opt, y_opt = factibles[opt_idx]
     z_opt = z_vals[opt_idx]
 
+    max_x = max([p[0] for p in factibles] + [p[0] for p in puntos if p[0] >= 0])
+    max_y = max([p[1] for p in factibles] + [p[1] for p in puntos if p[1] >= 0])
+    
+    x_limit = max(max_x * 1.2, 10)
+    y_limit = max(max_y * 1.2, 10)
+    
+    x = np.linspace(0, x_limit, 400)
+    fig, ax = plt.subplots(figsize=(10, 8))
+
+    for (a1, a2, signo, b) in lineas:
+        if a2 != 0:
+            y = (b - a1 * x) / a2
+        else:
+            y = np.full_like(x, b / a1 if a1 != 0 else np.nan)
+        ax.plot(x, y, label=f'{a1}x + {a2}y {signo} {b}', linewidth=2)
+
     if factibles:
         try:
             hull = ConvexHull(factibles)
@@ -156,10 +161,14 @@ def resolver_programacion_lineal(tipo, funcion_objetivo, restricciones):
             ax.plot(fx, fy, 'o', color='lightgreen')
 
         ax.plot(x_opt, y_opt, 'ro', markersize=12, label=f'Óptimo ({x_opt:.2f}, {y_opt:.2f})')
-        ax.text(x_opt + 0.5, y_opt + 0.5, f'Z = {z_opt:.2f}', color='red', fontsize=12, fontweight='bold')
+        
+        offset_x = x_limit * 0.02
+        offset_y = y_limit * 0.02
+        ax.text(x_opt + offset_x, y_opt + offset_y, f'Z = {z_opt:.2f}', 
+                color='red', fontsize=12, fontweight='bold')
 
-    ax.set_xlim(0, max(x) * 0.8)
-    ax.set_ylim(0, max(x) * 0.8)
+    ax.set_xlim(0, x_limit)
+    ax.set_ylim(0, y_limit)
     ax.set_xlabel('x', fontsize=12)
     ax.set_ylabel('y', fontsize=12)
     ax.legend(fontsize=10)
