@@ -6,15 +6,24 @@ Aplicación web desarrollada en Flask para resolver problemas de programación l
 
 ## Características
 
-- **Parseo flexible**: Soporta múltiples formatos de entrada para funciones objetivo y restricciones (x/y, x1/x2, etc.)
-- **Método gráfico**: Calcula la región factible, encuentra todos los vértices y determina el punto óptimo
-- **Visualización**: Genera gráficas interactivas mostrando:
-  - Restricciones como líneas
+- **✨ Actualización en tiempo real**: La gráfica se actualiza automáticamente mientras editas el problema (con debouncing de 800ms)
+- **🎨 Diseño moderno**: Interfaz atractiva con gradientes, animaciones y efectos de transición suaves
+- **📊 Layout de dos columnas**: Formulario a la izquierda (sticky), resultados y gráfica a la derecha
+- **🔄 Parseo flexible**: Soporta múltiples formatos de entrada para funciones objetivo y restricciones (x/y, x1/x2, etc.)
+- **📈 Método gráfico**: Calcula la región factible, encuentra todos los vértices y determina el punto óptimo
+- **🎯 Visualización dinámica**: 
+  - Gráficas que se adaptan automáticamente al tamaño de los datos
+  - Restricciones como líneas de colores
   - Región factible sombreada (ConvexHull)
-  - Punto óptimo marcado
-- **Reporte detallado**: Muestra función objetivo, restricciones, puntos candidatos y solución óptima
-- **Descarga**: Permite descargar el reporte en formato .txt
-- **Interfaz moderna**: Diseño responsivo con Bootstrap 5
+  - Punto óptimo marcado claramente
+- **📋 Reporte detallado**: 
+  - Tabla interactiva con puntos candidatos
+  - Resaltado del punto óptimo
+  - Cards organizadas por sección
+  - Formato visual mejorado
+- **💾 Descarga**: Permite descargar el reporte completo en formato .txt
+- **📱 Responsive**: Diseño adaptable para móviles y tablets
+- **⚡ Control manual**: Switch para activar/desactivar actualización automática
 
 ## Tecnologías
 
@@ -84,7 +93,16 @@ Aplicación web desarrollada en Flask para resolver problemas de programación l
 
 ## Cambios Recientes
 
-- **2025-10-25**: Conversión de aplicación Tkinter a Flask web
+- **2025-10-25 (v2.0)**: Mejoras mayores en UX/UI
+  - **Actualización en tiempo real**: La gráfica se regenera automáticamente al editar
+  - **Nuevo diseño moderno**: Layout de dos columnas con efectos visuales atractivos
+  - **Animaciones suaves**: Transiciones y efectos hover en todos los elementos
+  - **Mejor presentación de resultados**: Tabla con resaltado del óptimo, cards organizadas
+  - **Cálculo dinámico de límites**: Los ejes de la gráfica se ajustan automáticamente
+  - **Debouncing inteligente**: Evita peticiones excesivas al servidor (800ms)
+  - **Responsive mejorado**: Diseño adaptable para todos los dispositivos
+
+- **2025-10-25 (v1.0)**: Conversión de aplicación Tkinter a Flask web
   - Adaptación de la lógica de parseo y cálculo
   - Creación de interfaz web con Bootstrap
   - Implementación de generación de gráficas como imágenes base64
