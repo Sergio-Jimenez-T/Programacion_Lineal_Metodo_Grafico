@@ -1,79 +1,161 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="row">
-    <div class="col-lg-8 mx-auto">
-        <div class="card shadow-lg">
-            <div class="card-header bg-primary text-white">
-                <h3 class="mb-0">Resolver Problema de Programación Lineal</h3>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-lg sticky-top" style="top: 20px;">
+            <div class="card-header bg-gradient text-white">
+                <h4 class="mb-0">⚙️ Configuración</h4>
             </div>
             <div class="card-body">
                 <form id="form-programacion-lineal">
-                    <div class="mb-4">
-                        <label for="tipo" class="form-label fw-bold">Tipo de problema:</label>
-                        <select class="form-select" id="tipo" name="tipo" required>
+                    <div class="mb-3">
+                        <label for="tipo" class="form-label fw-bold">
+                            <i class="bi bi-graph-up"></i> Tipo de problema
+                        </label>
+                        <select class="form-select form-select-lg" id="tipo" name="tipo">
                             <option value="max" selected>Maximizar</option>
                             <option value="min">Minimizar</option>
                         </select>
                     </div>
 
-                    <div class="mb-4">
-                        <label for="funcion_objetivo" class="form-label fw-bold">Función Objetivo:</label>
-                        <input type="text" class="form-control" id="funcion_objetivo" name="funcion_objetivo" 
-                               placeholder="Ejemplo: 3x + 5y" value="3x + 5y" required>
+                    <div class="mb-3">
+                        <label for="funcion_objetivo" class="form-label fw-bold">
+                            📊 Función Objetivo (Z)
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="funcion_objetivo" 
+                               placeholder="Ej: 3x + 5y" value="3x + 5y">
                         <div class="form-text">
-                            Ingresa la función en formato: ax + by (ejemplo: 3x + 5y, 2x + 4y, x + y)
+                            Formato: ax + by
                         </div>
                     </div>
 
-                    <div class="mb-4">
-                        <label for="restricciones" class="form-label fw-bold">Restricciones:</label>
-                        <textarea class="form-control" id="restricciones" name="restricciones" 
-                                  rows="5" required>2x + 1y <= 18; 2x + 3y <= 42; 3x + 1y <= 24</textarea>
+                    <div class="mb-3">
+                        <label for="restricciones" class="form-label fw-bold">
+                            🔒 Restricciones
+                        </label>
+                        <textarea class="form-control" id="restricciones" rows="6" 
+                                  placeholder="Ej: 2x + y <= 18; x + 3y <= 42">2x + 1y <= 18; 2x + 3y <= 42; 3x + 1y <= 24</textarea>
                         <div class="form-text">
-                            Separa cada restricción con punto y coma (;)
-                            <br>Ejemplos: 2x + 1y &lt;= 18; 2x + 3y &lt;= 42; 3x + 1y &lt;= 24
+                            Separa con punto y coma (;)
                         </div>
                     </div>
 
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary btn-lg">
-                            <span id="btn-text">🚀 Resolver</span>
-                            <span id="btn-spinner" class="spinner-border spinner-border-sm d-none" role="status">
-                                <span class="visually-hidden">Cargando...</span>
-                            </span>
+                    <div class="auto-update-container p-3 mb-3 rounded">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="auto-update" checked>
+                            <label class="form-check-label fw-bold" for="auto-update">
+                                ⚡ Actualización automática
+                            </label>
+                        </div>
+                        <small class="text-muted d-block mt-1">
+                            La gráfica se actualiza mientras escribes
+                        </small>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="btn-resolver">
+                            <span id="btn-text">🚀 Resolver Ahora</span>
+                            <span id="btn-spinner" class="spinner-border spinner-border-sm d-none"></span>
                         </button>
                     </div>
                 </form>
+
+                <div id="status-indicator" class="mt-3 text-center d-none">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                        <span class="visually-hidden">Calculando...</span>
+                    </div>
+                    <small class="text-muted ms-2">Actualizando...</small>
+                </div>
             </div>
         </div>
+    </div>
 
-        <div id="resultados" class="mt-4 d-none">
-            <div class="card shadow-lg">
+    <div class="col-lg-8">
+        <div id="resultado-container" class="d-none">
+            <div class="card shadow-lg mb-4">
                 <div class="card-header bg-success text-white">
-                    <h4 class="mb-0">✅ Resultados</h4>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">📈 Gráfica del Método</h4>
+                        <span class="badge bg-light text-dark" id="badge-tipo">Maximización</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="graph-container">
+                        <img id="imagen-resultado" class="img-fluid w-100" alt="Gráfica">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-lg">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">📋 Análisis y Resultados</h4>
                 </div>
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-lg-7">
-                            <h5 class="mb-3">Gráfica:</h5>
-                            <img id="imagen-resultado" class="img-fluid rounded shadow-sm" alt="Gráfica del método gráfico">
-                        </div>
-                        <div class="col-lg-5">
-                            <h5 class="mb-3">Reporte:</h5>
-                            <div id="reporte-texto" class="bg-light p-3 rounded" style="max-height: 500px; overflow-y: auto;">
+                        <div class="col-md-6 mb-3">
+                            <div class="result-box">
+                                <h6 class="text-primary fw-bold">Función Objetivo:</h6>
+                                <p id="resultado-funcion" class="mb-0 fs-5"></p>
                             </div>
-                            <button id="btn-descargar" class="btn btn-success mt-3 w-100">
-                                📥 Descargar Reporte (.txt)
-                            </button>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="result-box">
+                                <h6 class="text-success fw-bold">Solución Óptima:</h6>
+                                <p id="resultado-optimo" class="mb-0 fs-5"></p>
+                            </div>
                         </div>
                     </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <h6 class="text-secondary fw-bold">Restricciones del problema:</h6>
+                        <div id="resultado-restricciones" class="restriction-list"></div>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <h6 class="text-secondary fw-bold">Puntos candidatos evaluados:</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Punto (x, y)</th>
+                                        <th>Valor de Z</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-puntos"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button id="btn-descargar" class="btn btn-success btn-lg">
+                            📥 Descargar Reporte Completo (.txt)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="placeholder-grafica" class="card shadow-lg">
+            <div class="card-body text-center py-5">
+                <div class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" fill="currentColor" class="bi bi-graph-up text-muted mb-3" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M0 0h1v15h15v1H0zm14.817 3.113a.5.5 0 0 1 .07.704l-4.5 5.5a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61 4.15-5.073a.5.5 0 0 1 .704-.07"/>
+                    </svg>
+                    <h5 class="text-muted">Ingresa tu problema de programación lineal</h5>
+                    <p class="text-muted">La gráfica aparecerá aquí automáticamente</p>
                 </div>
             </div>
         </div>
 
         <div id="error-alert" class="alert alert-danger mt-4 d-none" role="alert">
-            <strong>Error:</strong> <span id="error-mensaje"></span>
+            <h6 class="alert-heading">⚠️ Error en el problema</h6>
+            <p id="error-mensaje" class="mb-0"></p>
         </div>
     </div>
 </div>
@@ -81,22 +163,26 @@
 
 {% block scripts %}
 <script>
-document.getElementById('form-programacion-lineal').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    
-    const btnText = document.getElementById('btn-text');
-    const btnSpinner = document.getElementById('btn-spinner');
-    const resultados = document.getElementById('resultados');
-    const errorAlert = document.getElementById('error-alert');
-    
-    btnText.classList.add('d-none');
-    btnSpinner.classList.remove('d-none');
-    resultados.classList.add('d-none');
-    errorAlert.classList.add('d-none');
+let debounceTimer;
+let isUpdating = false;
+
+async function resolverProblema() {
+    if (isUpdating) return;
     
     const tipo = document.getElementById('tipo').value;
     const funcion_objetivo = document.getElementById('funcion_objetivo').value;
     const restricciones = document.getElementById('restricciones').value;
+    
+    if (!funcion_objetivo.trim() || !restricciones.trim()) {
+        return;
+    }
+    
+    const statusIndicator = document.getElementById('status-indicator');
+    const errorAlert = document.getElementById('error-alert');
+    
+    statusIndicator.classList.remove('d-none');
+    errorAlert.classList.add('d-none');
+    isUpdating = true;
     
     try {
         const response = await fetch('/resolver', {
@@ -116,38 +202,84 @@ document.getElementById('form-programacion-lineal').addEventListener('submit', a
         if (data.error) {
             document.getElementById('error-mensaje').textContent = data.error;
             errorAlert.classList.remove('d-none');
+            document.getElementById('resultado-container').classList.add('d-none');
+            document.getElementById('placeholder-grafica').classList.remove('d-none');
         } else if (data.success) {
             document.getElementById('imagen-resultado').src = 'data:image/png;base64,' + data.imagen;
             
-            let reporteHTML = '<strong>FUNCIÓN OBJETIVO:</strong><br>';
-            reporteHTML += data.funcion_objetivo + '<br><br>';
-            reporteHTML += '<strong>RESTRICCIONES:</strong><br>';
-            data.restricciones.forEach(r => {
-                reporteHTML += r + '<br>';
-            });
-            reporteHTML += '<br><strong>PUNTOS CANDIDATOS:</strong><br>';
-            data.puntos_candidatos.forEach(p => {
-                reporteHTML += `(${p.x}, ${p.y}) → Z = ${p.z}<br>`;
-            });
-            reporteHTML += '<br><strong>SOLUCIÓN ÓPTIMA:</strong><br>';
-            reporteHTML += `x = ${data.x_optimo}<br>`;
-            reporteHTML += `y = ${data.y_optimo}<br>`;
-            reporteHTML += `Z = ${data.z_optimo}<br>`;
+            document.getElementById('badge-tipo').textContent = 
+                tipo === 'max' ? 'Maximización' : 'Minimización';
             
-            document.getElementById('reporte-texto').innerHTML = reporteHTML;
+            document.getElementById('resultado-funcion').innerHTML = 
+                `<code class="text-primary">${data.funcion_objetivo}</code>`;
+            
+            document.getElementById('resultado-optimo').innerHTML = 
+                `<strong>x = ${data.x_optimo}</strong>, <strong>y = ${data.y_optimo}</strong> → <span class="text-success fw-bold">Z = ${data.z_optimo}</span>`;
+            
+            let restriccionesHTML = '<ul class="list-group">';
+            data.restricciones.forEach(r => {
+                restriccionesHTML += `<li class="list-group-item"><code>${r}</code></li>`;
+            });
+            restriccionesHTML += '</ul>';
+            document.getElementById('resultado-restricciones').innerHTML = restriccionesHTML;
+            
+            let tablaPuntos = '';
+            data.puntos_candidatos.forEach(p => {
+                const esOptimo = Math.abs(p.x - data.x_optimo) < 0.0001 && 
+                                Math.abs(p.y - data.y_optimo) < 0.0001;
+                const clase = esOptimo ? 'table-success fw-bold' : '';
+                const badge = esOptimo ? '<span class="badge bg-success">✓ Óptimo</span>' : '';
+                tablaPuntos += `
+                    <tr class="${clase}">
+                        <td>(${p.x}, ${p.y})</td>
+                        <td>${p.z}</td>
+                        <td>${badge}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('tabla-puntos').innerHTML = tablaPuntos;
             
             window.resultadosActuales = data;
             
-            resultados.classList.remove('d-none');
-            resultados.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('resultado-container').classList.remove('d-none');
+            document.getElementById('placeholder-grafica').classList.add('d-none');
         }
     } catch (error) {
-        document.getElementById('error-mensaje').textContent = 'Error al procesar la solicitud: ' + error.message;
+        document.getElementById('error-mensaje').textContent = 'Error: ' + error.message;
         errorAlert.classList.remove('d-none');
     } finally {
-        btnText.classList.remove('d-none');
-        btnSpinner.classList.add('d-none');
+        statusIndicator.classList.add('d-none');
+        isUpdating = false;
     }
+}
+
+function debouncedUpdate() {
+    const autoUpdate = document.getElementById('auto-update').checked;
+    if (!autoUpdate) return;
+    
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+        resolverProblema();
+    }, 800);
+}
+
+document.getElementById('tipo').addEventListener('change', debouncedUpdate);
+document.getElementById('funcion_objetivo').addEventListener('input', debouncedUpdate);
+document.getElementById('restricciones').addEventListener('input', debouncedUpdate);
+
+document.getElementById('form-programacion-lineal').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const btnText = document.getElementById('btn-text');
+    const btnSpinner = document.getElementById('btn-spinner');
+    
+    btnText.classList.add('d-none');
+    btnSpinner.classList.remove('d-none');
+    
+    await resolverProblema();
+    
+    btnText.classList.remove('d-none');
+    btnSpinner.classList.add('d-none');
 });
 
 document.getElementById('btn-descargar').addEventListener('click', async function() {
@@ -172,8 +304,10 @@ document.getElementById('btn-descargar').addEventListener('click', async functio
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
     } catch (error) {
-        alert('Error al descargar el reporte: ' + error.message);
+        alert('Error al descargar: ' + error.message);
     }
 });
+
+resolverProblema();
 </script>
 {% endblock %}
