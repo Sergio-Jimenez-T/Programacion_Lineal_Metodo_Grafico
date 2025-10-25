@@ -21,7 +21,11 @@ Aplicación web desarrollada en Flask para resolver problemas de programación l
   - Resaltado del punto óptimo
   - Cards organizadas por sección
   - Formato visual mejorado
-- **💾 Descarga**: Permite descargar el reporte completo en formato .txt
+- **📄 Descarga PDF**: Permite descargar el reporte completo en formato PDF profesional con:
+  - Gráfica del método incluida
+  - Tablas formateadas con colores
+  - Resaltado del punto óptimo
+  - Fecha y hora de generación
 - **📱 Responsive**: Diseño adaptable para móviles y tablets
 - **⚡ Control manual**: Switch para activar/desactivar actualización automática
 
@@ -32,6 +36,7 @@ Aplicación web desarrollada en Flask para resolver problemas de programación l
 - NumPy 2.3.4 (cálculo numérico y álgebra lineal)
 - Matplotlib 3.10.7 (generación de gráficas)
 - SciPy 1.16.2 (ConvexHull para región factible)
+- ReportLab 4.4.4 (generación de reportes en PDF)
 
 ### Frontend
 - Bootstrap 5.3.0
@@ -92,6 +97,12 @@ Aplicación web desarrollada en Flask para resolver problemas de programación l
 - La aplicación está configurada para correr en puerto 5000
 
 ## Cambios Recientes
+
+- **2025-10-25 (v2.1)**: Generación de reportes en PDF
+  - **Reportes en PDF profesionales**: Generación de PDFs con ReportLab incluyendo gráfica
+  - **Formato mejorado**: Tablas con colores, resaltado del óptimo, fecha y hora
+  - **Auto-update activado**: La actualización automática está habilitada por defecto
+  - **Diseño coherente**: Uso de los mismos colores del tema en el PDF
 
 - **2025-10-25 (v2.0)**: Mejoras mayores en UX/UI
   - **Actualización en tiempo real**: La gráfica se regenera automáticamente al editar
